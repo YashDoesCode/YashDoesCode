@@ -155,17 +155,80 @@ def fetch_timeline_data(token: str) -> dict[str, Any]:
             cur_streak = 0
             cur_start = None
 
+    # Calculate current streak from the most recent days
+    current_streak = 0
+    started = False
+    for d_str in reversed(sorted_dates):
+        cnt = all_days[d_str]
+        if cnt > 0:
+            started = True
+            current_streak += 1
+        elif started:
+            break
+        elif current_streak == 0 and d_str == sorted_dates[-1]:
+            # If today has 0 commits so far, check yesterday
+            continue
+        elif not started and current_streak == 0:
+            # More than 1 recent day without commits
+            break
+
+    # Calculate longest streak in the last 365 days
+    last_year_days = []
+    for w in last_year_weeks:
+        for d in w.get("contributionDays", []):
+            last_year_days.append(d)
+    year_longest_streak = 0
+    y_streak = 0
+    for d in last_year_days:
+        if d.get("contributionCount", 0) > 0:
+            y_streak += 1
+            if y_streak > year_longest_streak:
+                year_longest_streak = y_streak
+        else:
+            y_streak = 0
+
     return {
         "yearly_total": yearly_total,
         "max_streak": max_streak,
         "streak_start": max_start,
         "streak_end": max_end,
+        "current_streak": current_streak,
+        "year_longest_streak": year_longest_streak,
         "weeks": last_year_weeks,
     }
 
 
+def generate_smooth_path(points: list[tuple[float, float]]) -> str:
+    """Generate a smooth cubic Bezier path through a list of points."""
+    if not points:
+        return ""
+    if len(points) == 1:
+        return f"M{points[0][0]},{points[0][1]}"
+    if len(points) == 2:
+        return f"M{points[0][0]},{points[0][1]} L{points[1][0]},{points[1][1]}"
+
+    d = [f"M{points[0][0]},{points[0][1]}"]
+    for i in range(len(points) - 1):
+        p0 = points[i - 1] if i > 0 else points[i]
+        p1 = points[i]
+        p2 = points[i + 1]
+        p3 = points[i + 2] if i + 2 < len(points) else p2
+
+        cp1x = p1[0] + (p2[0] - p0[0]) / 6.0
+        cp1y = p1[1] + (p2[1] - p0[1]) / 6.0
+        cp2x = p2[0] - (p3[0] - p1[0]) / 6.0
+        cp2y = p2[1] - (p3[1] - p1[1]) / 6.0
+
+        d.append(
+            f"C{round(cp1x, 1)},{round(cp1y, 1)} {round(cp2x, 1)},{round(cp2y, 1)} {round(p2[0], 1)},{round(p2[1], 1)}"
+        )
+
+    return " ".join(d)
+
+
 def render_svg(data: dict[str, Any]) -> str:
     streak = data["max_streak"]
+    current_streak = data.get("current_streak", 0)
     s_start_str = data["streak_start"] or ""
     s_end_str = data["streak_end"] or ""
 
@@ -186,22 +249,17 @@ def render_svg(data: dict[str, Any]) -> str:
     chart_start_date = week_start_dates[0] if week_start_dates else dt.date.today()
     chart_end_date = week_start_dates[-1] + dt.timedelta(days=6) if week_start_dates else dt.date.today()
 
-    is_in_chart = False
-    if s_start_dt and s_end_dt:
-        if s_start_dt >= chart_start_date:
-            is_in_chart = True
-
     date_fmt_start = f"{s_start_dt.strftime('%b')} {s_start_dt.day}, {s_start_dt.year}" if s_start_dt else ""
     date_fmt_end = f"{s_end_dt.strftime('%b')} {s_end_dt.day}, {s_end_dt.year}" if s_end_dt else ""
 
-    if is_in_chart:
-        subtitle = f"From {date_fmt_start} to {date_fmt_end}, highlighted below."
+    if current_streak > 0:
+        subtitle = f"All-time record: {date_fmt_start} – {date_fmt_end} · Current streak: {current_streak} days"
     else:
-        subtitle = f"From {date_fmt_start} to {date_fmt_end} · all-time best"
+        subtitle = f"All-time record: {date_fmt_start} – {date_fmt_end}"
 
     chart_x = 32.0
     chart_width = 816.0
-    chart_y_top = 115.0
+    chart_y_top = 108.0
     chart_baseline = 250.0
     chart_height = chart_baseline - chart_y_top
 
@@ -212,10 +270,12 @@ def render_svg(data: dict[str, Any]) -> str:
     points: list[tuple[float, float]] = []
     for i, count in enumerate(weekly_totals):
         px = chart_x + (i / max(num_weeks - 1, 1)) * chart_width
-        py = chart_baseline - (count / max_count) * chart_height
+        # Power scaling curve: pow(count/max_count, 0.52) prevents squashing lower/mid weeks
+        frac = (count / max_count) ** 0.52 if count > 0 else 0.0
+        py = chart_baseline - frac * chart_height
         points.append((round(px, 1), round(py, 1)))
 
-    line_d = " ".join([f"M{points[0][0]},{points[0][1]}"] + [f"L{px},{py}" for px, py in points[1:]])
+    line_d = generate_smooth_path(points)
     area_d = f"{line_d} L{points[-1][0]},{chart_baseline} L{points[0][0]},{chart_baseline} Z"
 
     peak_idx = weekly_totals.index(max(weekly_totals)) if weekly_totals else 0
@@ -226,14 +286,14 @@ def render_svg(data: dict[str, Any]) -> str:
 
     if peak_x > 700:
         label_anchor = "end"
-        label_x = peak_x - 10
+        label_x = peak_x - 12
     elif peak_x < 150:
         label_anchor = "start"
-        label_x = peak_x + 10
+        label_x = peak_x + 12
     else:
         label_anchor = "middle"
         label_x = peak_x
-    label_y = peak_y - 10
+    label_y = peak_y - 12
 
     band_svg = ""
     if s_start_dt and s_end_dt and s_end_dt >= chart_start_date and s_start_dt <= chart_end_date:
@@ -242,17 +302,19 @@ def render_svg(data: dict[str, Any]) -> str:
 
         b_start_idx = 0
         b_end_idx = num_weeks - 1
+        found_start = False
         for i, w_date in enumerate(week_start_dates):
             w_end = w_date + dt.timedelta(days=6)
-            if w_end >= band_start_date and b_start_idx == 0:
+            if w_end >= band_start_date and not found_start:
                 b_start_idx = i
+                found_start = True
             if w_date <= band_end_date:
                 b_end_idx = i
 
         bx1 = chart_x + (b_start_idx / max(num_weeks - 1, 1)) * chart_width
         bx2 = chart_x + (min(b_end_idx + 1, num_weeks - 1) / max(num_weeks - 1, 1)) * chart_width
-        bw = max(bx2 - bx1, 12.0)
-        band_svg = f'<rect class="streak-band" x="{round(bx1, 1)}" y="{round(chart_y_top - 15, 1)}" width="{round(bw, 1)}" height="{round(chart_height + 15, 1)}" rx="4"/>'
+        bw = max(bx2 - bx1, 16.0)
+        band_svg = f'<rect class="streak-band" x="{round(bx1, 1)}" y="{round(chart_y_top - 12, 1)}" width="{round(bw, 1)}" height="{round(chart_height + 12, 1)}" rx="6"/>'
 
     month_labels: list[str] = []
     last_month: int | None = None
@@ -266,13 +328,30 @@ def render_svg(data: dict[str, Any]) -> str:
 
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="880" height="284" viewBox="0 0 880 284" role="img" aria-label="Contributions week by week; longest streak {streak} days">
 <defs>
-  <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0%" stop-color="#3fb950" stop-opacity="0.32"/>
-    <stop offset="100%" stop-color="#3fb950" stop-opacity="0.0"/>
+  <!-- Metallic Silver & Platinum Gradients -->
+  <linearGradient id="timelineAreaGradient" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.30"/>
+    <stop offset="35%" stop-color="#cbd5e1" stop-opacity="0.14"/>
+    <stop offset="75%" stop-color="#64748b" stop-opacity="0.04"/>
+    <stop offset="100%" stop-color="#0f172a" stop-opacity="0.0"/>
   </linearGradient>
-  <linearGradient id="areaGradientLight" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0%" stop-color="#1a7f37" stop-opacity="0.25"/>
-    <stop offset="100%" stop-color="#1a7f37" stop-opacity="0.0"/>
+  <linearGradient id="timelineLineGradient" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#ffffff"/>
+    <stop offset="45%" stop-color="#f1f5f9"/>
+    <stop offset="80%" stop-color="#cbd5e1"/>
+    <stop offset="100%" stop-color="#94a3b8"/>
+  </linearGradient>
+  <linearGradient id="timelineStreakBand" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.16"/>
+    <stop offset="50%" stop-color="#94a3b8" stop-opacity="0.08"/>
+    <stop offset="100%" stop-color="#334155" stop-opacity="0.02"/>
+  </linearGradient>
+  <linearGradient id="timelineDivider" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#334155" stop-opacity="0.15"/>
+    <stop offset="30%" stop-color="#64748b" stop-opacity="0.6"/>
+    <stop offset="50%" stop-color="#e2e8f0" stop-opacity="0.8"/>
+    <stop offset="70%" stop-color="#64748b" stop-opacity="0.6"/>
+    <stop offset="100%" stop-color="#334155" stop-opacity="0.15"/>
   </linearGradient>
 </defs>
 <style>
@@ -280,26 +359,27 @@ def render_svg(data: dict[str, Any]) -> str:
     * {{ animation: none !important; }}
     .line {{ stroke-dashoffset: 0 !important; }}
     .area {{ opacity: 1 !important; }}
-    .streak-band {{ opacity: 0.14 !important; }}
-    .peak-dot {{ opacity: 1 !important; transform: none !important; }}
+    .streak-band {{ opacity: 1 !important; }}
+    .peak-dot, .peak-glow {{ opacity: 1 !important; transform: none !important; }}
     .peak-label {{ opacity: 1 !important; }}
   }}
-  .subhead {{ font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; letter-spacing: .14em; fill: #3fb950; }}
+  .subhead {{ font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace; font-size: 11px; font-weight: 600; letter-spacing: .18em; fill: #94a3b8; }}
   .headline {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif; font-size: 26px; font-weight: 700; letter-spacing: -.02em; fill: #f0f6fc; }}
-  .subtitle {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif; font-size: 15px; fill: #9198a1; }}
-  .divider {{ stroke: #262c36; stroke-width: 1px; }}
-  .lbl {{ font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace; font-size: 11px; fill: #7d8590; text-anchor: middle; }}
-  .streak-band {{ fill: #3fb950; opacity: 0; animation: bandFade 0.8s ease-out 1.6s forwards; }}
-  .area {{ fill: url(#areaGradient); opacity: 0; animation: areaFade 0.8s ease-out 1.6s forwards; }}
-  .line {{ fill: none; stroke: #3fb950; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: drawLine 2s ease-out forwards; }}
-  .peak-dot {{ fill: #3fb950; opacity: 0; transform-origin: {peak_x}px {peak_y}px; animation: popDot 0.5s ease-out 2.0s forwards, pulseDot 2.5s ease-in-out 2.5s infinite; }}
-  .peak-label {{ font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace; font-size: 11px; font-weight: 600; fill: #3fb950; opacity: 0; animation: areaFade 0.5s ease-out 2.1s forwards; }}
+  .subtitle {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif; font-size: 14px; fill: #94a3b8; }}
+  .divider {{ stroke: url(#timelineDivider); stroke-width: 1px; }}
+  .lbl {{ font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace; font-size: 11px; font-weight: 500; fill: #64748b; text-anchor: middle; }}
+  .streak-band {{ fill: url(#timelineStreakBand); opacity: 0; animation: bandFade 0.8s ease-out 1.2s forwards; }}
+  .area {{ fill: url(#timelineAreaGradient); opacity: 0; animation: areaFade 0.8s ease-out 1.4s forwards; }}
+  .line {{ fill: none; stroke: url(#timelineLineGradient); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: drawLine 2s ease-out forwards; }}
+  .peak-glow {{ fill: #ffffff; opacity: 0; transform-origin: {peak_x}px {peak_y}px; animation: popDot 0.5s ease-out 1.8s forwards, pulseGlow 2.5s ease-in-out 2.3s infinite; }}
+  .peak-dot {{ fill: #ffffff; opacity: 0; transform-origin: {peak_x}px {peak_y}px; animation: popDot 0.5s ease-out 1.8s forwards; }}
+  .peak-label {{ font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace; font-size: 11px; font-weight: 600; fill: #f0f6fc; opacity: 0; animation: areaFade 0.5s ease-out 1.9s forwards; }}
 
   @keyframes drawLine {{
     to {{ stroke-dashoffset: 0; }}
   }}
   @keyframes bandFade {{
-    to {{ opacity: 0.14; }}
+    to {{ opacity: 1; }}
   }}
   @keyframes areaFade {{
     to {{ opacity: 1; }}
@@ -309,22 +389,17 @@ def render_svg(data: dict[str, Any]) -> str:
     70% {{ opacity: 1; transform: scale(1.3); }}
     100% {{ opacity: 1; transform: scale(1); }}
   }}
-  @keyframes pulseDot {{
-    0%, 100% {{ transform: scale(1); }}
-    50% {{ transform: scale(1.25); }}
+  @keyframes pulseGlow {{
+    0%, 100% {{ transform: scale(1); opacity: 0.25; }}
+    50% {{ transform: scale(1.6); opacity: 0.65; }}
   }}
 
   @media (prefers-color-scheme: light) {{
-    .subhead {{ fill: #1a7f37; }}
-    .headline {{ fill: #1f2328; }}
-    .subtitle {{ fill: #59636e; }}
-    .divider {{ stroke: #e4e8ec; }}
-    .lbl {{ fill: #59636e; }}
-    .streak-band {{ fill: #1a7f37; }}
-    .area {{ fill: url(#areaGradientLight); }}
-    .line {{ stroke: #1a7f37; }}
-    .peak-dot {{ fill: #1a7f37; }}
-    .peak-label {{ fill: #1a7f37; }}
+    .subhead {{ fill: #475569; }}
+    .headline {{ fill: #0f172a; }}
+    .subtitle {{ fill: #475569; }}
+    .lbl {{ fill: #64748b; }}
+    .peak-label {{ fill: #0f172a; }}
   }}
 </style>
 <text class="subhead" x="32" y="38">THE YEAR, WEEK BY WEEK</text>
@@ -335,7 +410,8 @@ def render_svg(data: dict[str, Any]) -> str:
 <path d="{line_d}" class="line" pathLength="1"/>
 <line class="divider" x1="32" y1="250" x2="848" y2="250"/>
 {months_str}
-<circle class="peak-dot" cx="{peak_x}" cy="{peak_y}" r="4.5"/>
+<circle class="peak-glow" cx="{peak_x}" cy="{peak_y}" r="7"/>
+<circle class="peak-dot" cx="{peak_x}" cy="{peak_y}" r="4"/>
 <text class="peak-label" x="{label_x}" y="{label_y}" text-anchor="{label_anchor}">{peak_label_text}</text>
 </svg>
 """

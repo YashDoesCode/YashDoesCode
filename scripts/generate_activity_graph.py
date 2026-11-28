@@ -29,10 +29,10 @@ LEVEL_MAP = {
 
 COLOR_MAP = {
     0: ("#161b22", "c e"),
-    1: ("#0e4429", "c g"),
-    2: ("#006d32", "c g"),
-    3: ("#26a641", "c g"),
-    4: ("#39d353", "c g"),
+    1: ("#28323f", "c g"),
+    2: ("#526075", "c g"),
+    3: ("#94a3b8", "c g"),
+    4: ("#f1f5f9", "c g"),
 }
 
 MONTH_NAMES = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -123,11 +123,17 @@ def fetch_contributions_data(token: str, username: str) -> dict[str, Any]:
 
     current_streak = 0
     started = False
-    for d in reversed(days):
+    for idx, d in enumerate(reversed(days)):
         if d["count"] > 0:
             started = True
             current_streak += 1
         elif started:
+            break
+        elif idx == 0:
+            # Today has 0 contributions so far; check if yesterday continues the streak
+            continue
+        else:
+            # More than one day without contributions, streak ended
             break
 
     return {
@@ -181,20 +187,21 @@ def render_svg(data: dict[str, Any]) -> str:
     rects_str = "".join(rects)
     total_formatted = f"{total_contributions:,}"
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="888" height="158" viewBox="0 0 888 158" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="888" height="158" viewBox="0 0 888 158">
 <style>
-  text.lbl {{ fill:#7d8590; font-size:13px; font-weight:600; }}
-  text.total {{ fill:#e6edf3; font-size:15px; font-weight:700; }}
+  text.lbl {{ fill:#8b949e; font-size:11px; font-weight:500; font-family:ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace; letter-spacing:.02em; }}
+  text.total {{ fill:#cbd5e1; font-size:14px; font-weight:500; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',sans-serif; }}
+  .total-num {{ font-weight:700; fill:#ffffff; }}
   .c {{ transform-box:fill-box; transform-origin:center; opacity:0; animation:pop 0.55s ease-out both; }}
-  .g {{ animation:pop 0.55s ease-out both, flash 0.7000000000000001s ease-out both; }}
+  .g {{ animation:pop 0.55s ease-out both, flash 0.7s ease-out both; }}
   @keyframes pop {{ 0%{{opacity:0;transform:scale(.2)}} 60%{{opacity:1;transform:scale(1.1)}} 100%{{opacity:1;transform:scale(1)}} }}
-  @keyframes flash {{ 0%{{filter:brightness(2.4)}} 45%{{filter:brightness(2.4)}} 100%{{filter:brightness(1)}} }}
+  @keyframes flash {{ 0%{{filter:brightness(2.0)}} 45%{{filter:brightness(2.0)}} 100%{{filter:brightness(1)}} }}
   @media (prefers-reduced-motion: reduce) {{ .c {{ opacity:1 !important; animation:none !important; }} }}
 </style>
 <rect width="888" height="158" fill="none"/>
 {header_line}
 {rects_str}
-<text class="total" x="34" y="152">{total_formatted} contributions in the last year</text>
+<text class="total" x="34" y="152"><tspan class="total-num">{total_formatted}</tspan> contributions in the last year</text>
 </svg>"""
 
 

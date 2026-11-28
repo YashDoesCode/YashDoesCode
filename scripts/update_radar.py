@@ -157,7 +157,8 @@ def render_svg(stats: dict[str, int]) -> str:
             rx = cx + r * math.cos(rad)
             ry = cy + r * math.sin(rad)
             r_pts.append(f"{round(rx, 1)},{round(ry, 1)}")
-        rings_svg.append(f'<polygon points="{" ".join(r_pts)}" fill="none" class="grid-ring"/>')
+        cls_name = "grid-ring grid-ring-outer" if f == 1.0 else "grid-ring"
+        rings_svg.append(f'<polygon points="{" ".join(r_pts)}" fill="none" class="{cls_name}"/>')
 
     axis_lines_svg: list[str] = []
     outer_pts: list[tuple[float, float]] = []
@@ -169,11 +170,11 @@ def render_svg(stats: dict[str, int]) -> str:
         axis_lines_svg.append(f'<line x1="{cx}" y1="{cy}" x2="{ox}" y2="{oy}" class="axis-line"/>')
 
     label_configs = [
-        {"lbl_x": 300, "lbl_y": 80, "num_x": 300, "num_y": 97, "anchor": "middle"},
-        {"lbl_x": 448, "lbl_y": 188, "num_x": 448, "num_y": 205, "anchor": "start"},
-        {"lbl_x": 392, "lbl_y": 362, "num_x": 392, "num_y": 379, "anchor": "start"},
-        {"lbl_x": 208, "lbl_y": 362, "num_x": 208, "num_y": 379, "anchor": "end"},
-        {"lbl_x": 152, "lbl_y": 188, "num_x": 152, "num_y": 205, "anchor": "end"},
+        {"lbl_x": 300, "lbl_y": 76, "num_x": 300, "num_y": 94, "anchor": "middle"},
+        {"lbl_x": 450, "lbl_y": 188, "num_x": 450, "num_y": 205, "anchor": "start"},
+        {"lbl_x": 394, "lbl_y": 364, "num_x": 394, "num_y": 381, "anchor": "start"},
+        {"lbl_x": 206, "lbl_y": 364, "num_x": 206, "num_y": 381, "anchor": "end"},
+        {"lbl_x": 150, "lbl_y": 188, "num_x": 150, "num_y": 205, "anchor": "end"},
     ]
 
     text_frames_svg: list[str] = []
@@ -190,13 +191,28 @@ def render_svg(stats: dict[str, int]) -> str:
             )
 
     dots_svg: list[str] = []
-    for pt in pts_final:
-        dots_svg.append(
-            f'<circle cx="{cx}" cy="{cy}" r="4" class="radar-dot">'
-            f'<animate attributeName="cx" begin="{ANIM_START}s" dur="{ANIM_DUR}s" from="{cx}" to="{pt[0]}" fill="freeze" calcMode="spline" keySplines="0.25 0.1 0.25 1" keyTimes="0;1"/>'
-            f'<animate attributeName="cy" begin="{ANIM_START}s" dur="{ANIM_DUR}s" from="{cy}" to="{pt[1]}" fill="freeze" calcMode="spline" keySplines="0.25 0.1 0.25 1" keyTimes="0;1"/>'
-            f'</circle>'
-        )
+    for i, (r_val, pt) in enumerate(zip(radii, pts_final)):
+        is_high = (r_val / max_radius) >= 0.70
+        if is_high:
+            dots_svg.append(
+                f'<circle cx="{cx}" cy="{cy}" r="7" class="radar-glow">'
+                f'<animate attributeName="cx" begin="{ANIM_START}s" dur="{ANIM_DUR}s" from="{cx}" to="{pt[0]}" fill="freeze" calcMode="spline" keySplines="0.25 0.1 0.25 1" keyTimes="0;1"/>'
+                f'<animate attributeName="cy" begin="{ANIM_START}s" dur="{ANIM_DUR}s" from="{cy}" to="{pt[1]}" fill="freeze" calcMode="spline" keySplines="0.25 0.1 0.25 1" keyTimes="0;1"/>'
+                f'</circle>'
+            )
+            dots_svg.append(
+                f'<circle cx="{cx}" cy="{cy}" r="4" class="radar-dot radar-dot-high">'
+                f'<animate attributeName="cx" begin="{ANIM_START}s" dur="{ANIM_DUR}s" from="{cx}" to="{pt[0]}" fill="freeze" calcMode="spline" keySplines="0.25 0.1 0.25 1" keyTimes="0;1"/>'
+                f'<animate attributeName="cy" begin="{ANIM_START}s" dur="{ANIM_DUR}s" from="{cy}" to="{pt[1]}" fill="freeze" calcMode="spline" keySplines="0.25 0.1 0.25 1" keyTimes="0;1"/>'
+                f'</circle>'
+            )
+        else:
+            dots_svg.append(
+                f'<circle cx="{cx}" cy="{cy}" r="3.5" class="radar-dot">'
+                f'<animate attributeName="cx" begin="{ANIM_START}s" dur="{ANIM_DUR}s" from="{cx}" to="{pt[0]}" fill="freeze" calcMode="spline" keySplines="0.25 0.1 0.25 1" keyTimes="0;1"/>'
+                f'<animate attributeName="cy" begin="{ANIM_START}s" dur="{ANIM_DUR}s" from="{cy}" to="{pt[1]}" fill="freeze" calcMode="spline" keySplines="0.25 0.1 0.25 1" keyTimes="0;1"/>'
+                f'</circle>'
+            )
 
     summary_map = {
         "commits": "Mostly shipping code.",
@@ -220,25 +236,48 @@ def render_svg(stats: dict[str, int]) -> str:
     css_frames = "\n  ".join(frame_rules)
 
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="880" height="410" viewBox="0 0 880 410" role="img" aria-label="How I work: where my time goes">
+<defs>
+  <!-- Metallic Silver & Platinum Gradients -->
+  <linearGradient id="radarFill" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.30"/>
+    <stop offset="35%" stop-color="#cbd5e1" stop-opacity="0.18"/>
+    <stop offset="75%" stop-color="#64748b" stop-opacity="0.07"/>
+    <stop offset="100%" stop-color="#1e293b" stop-opacity="0.02"/>
+  </linearGradient>
+  <linearGradient id="radarStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#ffffff"/>
+    <stop offset="35%" stop-color="#f1f5f9"/>
+    <stop offset="70%" stop-color="#cbd5e1"/>
+    <stop offset="100%" stop-color="#94a3b8"/>
+  </linearGradient>
+  <linearGradient id="outerRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#64748b" stop-opacity="0.8"/>
+    <stop offset="50%" stop-color="#cbd5e1" stop-opacity="0.5"/>
+    <stop offset="100%" stop-color="#334155" stop-opacity="0.3"/>
+  </linearGradient>
+</defs>
 <style>
   @media (prefers-reduced-motion: reduce) {{
     * {{ animation: none !important; }}
     .grid-ring, .axis-line, .axis-lbl {{ opacity: 1 !important; }}
     .radar-shape {{ opacity: 1 !important; }}
-    .radar-dot {{ opacity: 1 !important; }}
+    .radar-dot, .radar-glow {{ opacity: 1 !important; }}
     .summary-line, .note-text {{ opacity: 1 !important; }}
     .num {{ opacity: 0 !important; animation: none !important; }}
     .f{NUM_FRAMES - 1} {{ opacity: 1 !important; }}
   }}
-  .subhead {{ font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; letter-spacing: .14em; fill: #3fb950; }}
+  .subhead {{ font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace; font-size: 11px; font-weight: 600; letter-spacing: .18em; fill: #94a3b8; }}
   .title {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif; font-size: 26px; font-weight: 700; letter-spacing: -.02em; fill: #f0f6fc; }}
-  .grid-ring, .axis-line {{ stroke: #262c36; stroke-width: 1px; opacity: 0; animation: fadeIn 0.4s ease-out {ANIM_START}s forwards; }}
-  .axis-lbl {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif; font-size: 14px; font-weight: 600; fill: #9198a1; opacity: 0; animation: fadeIn 0.4s ease-out {ANIM_START}s forwards; }}
-  .radar-shape {{ fill: #3fb950; fill-opacity: .22; stroke: #3fb950; stroke-width: 2.5; stroke-linejoin: round; }}
-  .radar-dot {{ fill: #3fb950; opacity: 0; animation: fadeIn 0.2s ease-out {ANIM_START}s forwards; }}
-  .summary-line {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif; font-size: 22px; font-weight: 700; fill: #f0f6fc; opacity: 0; animation: fadeIn 0.6s ease-out 2.5s forwards; }}
-  .note-text {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif; font-size: 15px; fill: #9198a1; opacity: 0; animation: fadeIn 0.6s ease-out 2.7s forwards; }}
-  .num {{ opacity: 0; font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; font-weight: 700; fill: #f0f6fc; }}
+  .grid-ring, .axis-line {{ stroke: #262f3d; stroke-width: 1px; opacity: 0; animation: fadeIn 0.4s ease-out {ANIM_START}s forwards; }}
+  .grid-ring-outer {{ stroke: url(#outerRingGrad); stroke-dasharray: 4 3; stroke-width: 1.2px; }}
+  .axis-lbl {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif; font-size: 13px; font-weight: 600; fill: #cbd5e1; opacity: 0; animation: fadeIn 0.4s ease-out {ANIM_START}s forwards; }}
+  .radar-shape {{ fill: url(#radarFill); stroke: url(#radarStroke); stroke-width: 2.5; stroke-linejoin: round; }}
+  .radar-dot {{ fill: #cbd5e1; opacity: 0; animation: fadeIn 0.2s ease-out {ANIM_START}s forwards; }}
+  .radar-dot-high {{ fill: #ffffff; }}
+  .radar-glow {{ fill: #ffffff; opacity: 0; animation: fadeIn 0.3s ease-out {ANIM_START + 0.3}s forwards, radarPulse 2.6s ease-in-out {ANIM_START + 0.5}s infinite; }}
+  .summary-line {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif; font-size: 22px; font-weight: 700; fill: #ffffff; opacity: 0; animation: fadeIn 0.6s ease-out 2.5s forwards; }}
+  .note-text {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif; font-size: 15px; fill: #94a3b8; opacity: 0; animation: fadeIn 0.6s ease-out 2.7s forwards; }}
+  .num {{ opacity: 0; font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; font-weight: 700; fill: #f1f5f9; }}
 
   {css_frames}
 
@@ -256,17 +295,19 @@ def render_svg(stats: dict[str, int]) -> str:
   @keyframes showFinal {{
     to {{ opacity: 1; }}
   }}
+  @keyframes radarPulse {{
+    0%, 100% {{ r: 6px; opacity: 0.25; }}
+    50% {{ r: 9px; opacity: 0.65; }}
+  }}
 
   @media (prefers-color-scheme: light) {{
-    .subhead {{ fill: #1a7f37; }}
-    .title {{ fill: #1f2328; }}
-    .grid-ring, .axis-line {{ stroke: #e4e8ec; }}
-    .axis-lbl {{ fill: #59636e; }}
-    .radar-shape {{ fill: #1a7f37; stroke: #1a7f37; fill-opacity: .2; }}
-    .radar-dot {{ fill: #1a7f37; }}
-    .num {{ fill: #1f2328; }}
-    .summary-line {{ fill: #1f2328; }}
-    .note-text {{ fill: #59636e; }}
+    .subhead {{ fill: #475569; }}
+    .title {{ fill: #0f172a; }}
+    .grid-ring, .axis-line {{ stroke: #e2e8f0; }}
+    .axis-lbl {{ fill: #334155; }}
+    .num {{ fill: #0f172a; }}
+    .summary-line {{ fill: #0f172a; }}
+    .note-text {{ fill: #475569; }}
   }}
 </style>
 <text class="subhead" x="32" y="38">HOW I WORK</text>

@@ -141,28 +141,47 @@ def render_svg(data: dict[str, Any]) -> str:
     updated = html.escape(str(data["updated_date"]))
 
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="880" height="260" viewBox="0 0 880 260" role="img" aria-label="{name}: the year in data">
+<defs>
+  <!-- Metallic Silver Gradients -->
+  <linearGradient id="headerSilverText" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#ffffff"/>
+    <stop offset="45%" stop-color="#f1f5f9"/>
+    <stop offset="80%" stop-color="#cbd5e1"/>
+    <stop offset="100%" stop-color="#94a3b8"/>
+  </linearGradient>
+  <linearGradient id="headerSilverDivider" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#334155" stop-opacity="0.1"/>
+    <stop offset="25%" stop-color="#64748b" stop-opacity="0.6"/>
+    <stop offset="50%" stop-color="#e2e8f0" stop-opacity="0.95"/>
+    <stop offset="75%" stop-color="#64748b" stop-opacity="0.6"/>
+    <stop offset="100%" stop-color="#334155" stop-opacity="0.1"/>
+  </linearGradient>
+  <linearGradient id="headerStatGlow" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#ffffff"/>
+    <stop offset="100%" stop-color="#cbd5e1"/>
+  </linearGradient>
+</defs>
 <style>
   @media (prefers-reduced-motion: reduce) {{
     * {{ animation: none !important; }}
   }}
-  .subhead {{ font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; letter-spacing: .14em; fill: #3fb950; }}
-  .title {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif; font-size: 46px; font-weight: 700; letter-spacing: -.04em; fill: #f0f6fc; }}
-  .bio {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif; font-size: 16px; fill: #d1d7e0; }}
-  .divider {{ stroke: #262c36; stroke-width: 1px; }}
-  .stat-contrib {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif; font-size: 32px; font-weight: 700; letter-spacing: -.03em; fill: #3fb950; }}
-  .stat-val {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif; font-size: 32px; font-weight: 700; letter-spacing: -.03em; fill: #f0f6fc; }}
-  .stat-lbl {{ font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #9198a1; }}
-  .updated {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif; font-size: 10px; font-weight: 500; fill: #7d8590; }}
+  .subhead {{ font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace; font-size: 11px; font-weight: 600; letter-spacing: .18em; fill: #94a3b8; }}
+  .title {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif; font-size: 46px; font-weight: 700; letter-spacing: -.04em; fill: url(#headerSilverText); }}
+  .bio {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif; font-size: 15px; fill: #94a3b8; }}
+  .divider {{ stroke: url(#headerSilverDivider); stroke-width: 1.2px; }}
+  .stat-contrib {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif; font-size: 34px; font-weight: 800; letter-spacing: -.03em; fill: url(#headerStatGlow); }}
+  .stat-val {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif; font-size: 32px; font-weight: 700; letter-spacing: -.03em; fill: #e2e8f0; }}
+  .stat-lbl {{ font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; font-weight: 500; fill: #64748b; letter-spacing: .02em; }}
+  .updated {{ font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace; font-size: 10px; font-weight: 500; fill: #64748b; }}
 
   @media (prefers-color-scheme: light) {{
-    .subhead {{ fill: #1a7f37; }}
-    .title {{ fill: #1f2328; }}
-    .bio {{ fill: #353c44; }}
-    .divider {{ stroke: #e4e8ec; }}
-    .stat-contrib {{ fill: #1a7f37; }}
-    .stat-val {{ fill: #1f2328; }}
-    .stat-lbl {{ fill: #59636e; }}
-    .updated {{ fill: #656d76; }}
+    .subhead {{ fill: #475569; }}
+    .title {{ fill: #0f172a; }}
+    .bio {{ fill: #334155; }}
+    .stat-contrib {{ fill: #0f172a; }}
+    .stat-val {{ fill: #1e293b; }}
+    .stat-lbl {{ fill: #64748b; }}
+    .updated {{ fill: #64748b; }}
   }}
 </style>
 <text class="subhead" x="32" y="38">THE YEAR IN DATA · {year}</text>
