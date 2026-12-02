@@ -1,10 +1,10 @@
 {
   "username": "YashDoesCode",
   "total": {
-    "lastYear": 2180
+    "lastYear": 2184
   },
-  "total_contributions": 2180,
-  "current_streak": 4,
+  "total_contributions": 2184,
+  "current_streak": 5,
   "longest_streak": 32,
   "contributions": [
     {
@@ -1840,6 +1840,11 @@
     {
       "date": "2026-12-01",
       "count": 1,
+      "level": 1
+    },
+    {
+      "date": "2026-12-02",
+      "count": 4,
       "level": 1
     }
   ],
@@ -3677,6 +3682,11 @@
     {
       "date": "2026-12-01",
       "count": 1,
+      "level": 1
+    },
+    {
+      "date": "2026-12-02",
+      "count": 4,
       "level": 1
     }
   ]
