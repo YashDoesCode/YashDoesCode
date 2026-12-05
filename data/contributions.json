@@ -1,47 +1,12 @@
 {
   "username": "YashDoesCode",
   "total": {
-    "lastYear": 2203
+    "lastYear": 2204
   },
-  "total_contributions": 2203,
-  "current_streak": 8,
-  "longest_streak": 32,
+  "total_contributions": 2204,
+  "current_streak": 9,
+  "longest_streak": 25,
   "contributions": [
-    {
-      "date": "2025-11-30",
-      "count": 5,
-      "level": 1
-    },
-    {
-      "date": "2025-12-01",
-      "count": 5,
-      "level": 1
-    },
-    {
-      "date": "2025-12-02",
-      "count": 15,
-      "level": 1
-    },
-    {
-      "date": "2025-12-03",
-      "count": 5,
-      "level": 1
-    },
-    {
-      "date": "2025-12-04",
-      "count": 4,
-      "level": 1
-    },
-    {
-      "date": "2025-12-05",
-      "count": 8,
-      "level": 1
-    },
-    {
-      "date": "2025-12-06",
-      "count": 4,
-      "level": 1
-    },
     {
       "date": "2025-12-07",
       "count": 3,
@@ -1860,46 +1825,16 @@
     {
       "date": "2026-12-05",
       "count": 10,
+      "level": 1
+    },
+    {
+      "date": "2026-12-06",
+      "count": 1,
       "level": 1
     }
   ],
   "days": [
     {
-      "date": "2025-11-30",
-      "count": 5,
-      "level": 1
-    },
-    {
-      "date": "2025-12-01",
-      "count": 5,
-      "level": 1
-    },
-    {
-      "date": "2025-12-02",
-      "count": 15,
-      "level": 1
-    },
-    {
-      "date": "2025-12-03",
-      "count": 5,
-      "level": 1
-    },
-    {
-      "date": "2025-12-04",
-      "count": 4,
-      "level": 1
-    },
-    {
-      "date": "2025-12-05",
-      "count": 8,
-      "level": 1
-    },
-    {
-      "date": "2025-12-06",
-      "count": 4,
-      "level": 1
-    },
-    {
       "date": "2025-12-07",
       "count": 3,
       "level": 1
@@ -3717,6 +3652,11 @@
     {
       "date": "2026-12-05",
       "count": 10,
+      "level": 1
+    },
+    {
+      "date": "2026-12-06",
+      "count": 1,
       "level": 1
     }
   ]
