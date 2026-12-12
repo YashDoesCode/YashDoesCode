@@ -5,43 +5,8 @@
   },
   "total_contributions": 2252,
   "current_streak": 2,
-  "longest_streak": 25,
+  "longest_streak": 18,
   "contributions": [
-    {
-      "date": "2025-12-07",
-      "count": 3,
-      "level": 1
-    },
-    {
-      "date": "2025-12-08",
-      "count": 7,
-      "level": 1
-    },
-    {
-      "date": "2025-12-09",
-      "count": 5,
-      "level": 1
-    },
-    {
-      "date": "2025-12-10",
-      "count": 5,
-      "level": 1
-    },
-    {
-      "date": "2025-12-11",
-      "count": 5,
-      "level": 1
-    },
-    {
-      "date": "2025-12-12",
-      "count": 7,
-      "level": 1
-    },
-    {
-      "date": "2025-12-13",
-      "count": 5,
-      "level": 1
-    },
     {
       "date": "2025-12-14",
       "count": 4,
@@ -1861,45 +1826,15 @@
       "date": "2026-12-12",
       "count": 2,
       "level": 1
+    },
+    {
+      "date": "2026-12-13",
+      "count": 0,
+      "level": 0
     }
   ],
   "days": [
     {
-      "date": "2025-12-07",
-      "count": 3,
-      "level": 1
-    },
-    {
-      "date": "2025-12-08",
-      "count": 7,
-      "level": 1
-    },
-    {
-      "date": "2025-12-09",
-      "count": 5,
-      "level": 1
-    },
-    {
-      "date": "2025-12-10",
-      "count": 5,
-      "level": 1
-    },
-    {
-      "date": "2025-12-11",
-      "count": 5,
-      "level": 1
-    },
-    {
-      "date": "2025-12-12",
-      "count": 7,
-      "level": 1
-    },
-    {
-      "date": "2025-12-13",
-      "count": 5,
-      "level": 1
-    },
-    {
       "date": "2025-12-14",
       "count": 4,
       "level": 1
@@ -3718,6 +3653,11 @@
       "date": "2026-12-12",
       "count": 2,
       "level": 1
+    },
+    {
+      "date": "2026-12-13",
+      "count": 0,
+      "level": 0
     }
   ]
 }
