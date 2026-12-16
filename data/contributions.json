@@ -1,10 +1,10 @@
 {
   "username": "YashDoesCode",
   "total": {
-    "lastYear": 2261
+    "lastYear": 2257
   },
-  "total_contributions": 2261,
-  "current_streak": 3,
+  "total_contributions": 2257,
+  "current_streak": 4,
   "longest_streak": 18,
   "contributions": [
     {
@@ -1789,12 +1789,12 @@
     },
     {
       "date": "2026-12-05",
-      "count": 10,
+      "count": 5,
       "level": 1
     },
     {
       "date": "2026-12-06",
-      "count": 24,
+      "count": 23,
       "level": 1
     },
     {
@@ -1845,6 +1845,11 @@
     {
       "date": "2026-12-16",
       "count": 1,
+      "level": 1
+    },
+    {
+      "date": "2026-12-17",
+      "count": 2,
       "level": 1
     }
   ],
@@ -3631,12 +3636,12 @@
     },
     {
       "date": "2026-12-05",
-      "count": 10,
+      "count": 5,
       "level": 1
     },
     {
       "date": "2026-12-06",
-      "count": 24,
+      "count": 23,
       "level": 1
     },
     {
@@ -3687,6 +3692,11 @@
     {
       "date": "2026-12-16",
       "count": 1,
+      "level": 1
+    },
+    {
+      "date": "2026-12-17",
+      "count": 2,
       "level": 1
     }
   ]
