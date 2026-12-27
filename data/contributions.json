@@ -1,9 +1,9 @@
 {
   "username": "YashDoesCode",
   "total": {
-    "lastYear": 2225
+    "lastYear": 2172
   },
-  "total_contributions": 2225,
+  "total_contributions": 2172,
   "current_streak": 0,
   "longest_streak": 16,
   "contributions": [
@@ -1831,6 +1831,11 @@
       "date": "2026-12-27",
       "count": 0,
       "level": 0
+    },
+    {
+      "date": "2026-12-28",
+      "count": 0,
+      "level": 0
     }
   ],
   "days": [
@@ -3656,6 +3661,11 @@
     },
     {
       "date": "2026-12-27",
+      "count": 0,
+      "level": 0
+    },
+    {
+      "date": "2026-12-28",
       "count": 0,
       "level": 0
     }
